@@ -1,0 +1,131 @@
+{
+  "_readme": "Config for tools/lint/lint-run.ps1 (MediumRed-Studio/BGONE). Severity 'error' fails the run (exit 1); 'warn' prints without failing.",
+
+  "scan": {
+    "_comment": "Globs are relative to the worktree root. tools/lint/selftest holds deliberate bad/good fixtures and is excluded from normal passes.",
+    "fileGlobs": [
+      "scripts/**/*.c",
+      "UI/**/*.layout",
+      "Prefabs/**/*.et",
+      "Configs/**/*.conf",
+      "Missions/**/*.conf",
+      "Worlds/**/*.layer",
+      "*.md",
+      "docs/**/*.md",
+      "tools/**/*.md"
+    ],
+    "excludePathSubstrings": [
+      "tools\\lint\\selftest",
+      "tools/lint/selftest"
+    ]
+  },
+
+  "rules": {
+    "DIAG001_ShippedCodeReferencesDiag": {
+      "enabled": true,
+      "severity": "error",
+      "fileTypes": [ "*.c", "*.et", "*.conf", "*.layout", "*.ct", "*.layer" ],
+      "_why": "scripts/Game/Diag/ holds dev-only QA bots and diagnostics that should be removed before publishing to Workshop. Any shipped file referencing a Diag symbol would fail to compile once Diag is removed.",
+      "diagFolderSegment": "/scripts/Game/Diag/",
+      "excludeTopDirs": [ ".git", ".qa", "tools" ],
+      "scanExtensions": [ ".c", ".et", ".conf", ".layout", ".ct", ".layer" ],
+      "allowReferences": []
+    },
+
+    "MP001_IdentityDerivedNotWire": {
+      "enabled": true,
+      "severity": "error",
+      "fileTypes": [ "*.c" ],
+      "_why": "A client controls its own RPC arguments. Any [RplRpc(..., RplRcver.Server)] handler accepting an acting-player identity parameter (playerId, senderPlayerId, pid, etc.) must derive identity from PlayerController.GetPlayerId() instead of trusting the wire value.",
+      "allowHandlers": []
+    },
+
+    "BOUNDARY003_ModdedClassStripsVanillaAttributes": {
+      "enabled": true,
+      "severity": "error",
+      "fileTypes": [ "*.c" ],
+      "_why": "Enforce `modded class X` silently drops X's vanilla class attribute list (such as [BaseContainerProps()]), making the class invisible to configs. Add [InheritedAttribute()] directly above the modded class declaration.",
+      "vanillaManifest": "tools/lint/vanilla-class-attributes.json",
+      "vanillaSourcePath": "Z:\\Reforger Source 1.9.0.37",
+      "staleAfterDays": 180,
+      "allowStrippedDeclarations": []
+    },
+
+    "GUID001_LocalRefMustResolve": {
+      "enabled": true,
+      "severity": "error",
+      "fileTypes": [ "*.c", "*.layout", "*.et", "*.conf", "*.layer" ],
+      "_why": "Flags duplicate .meta GUIDs, dangling local/BGONE {GUID}path references, and references whose path disagrees (case-sensitively) with the owning .meta Name.",
+      "localPathPattern": "(?i)(?:BGONE|LockOn|testImageSet|MapArtilleryComputer)",
+      "excludeMetaTopDirs": [ ".git", ".qa", "tools" ],
+      "_baselineNote": "Zero remaining baseline debt; all LauncherTest dangling GUIDs were resolved in PR 7.",
+      "baseline": [],
+      "allowReferences": []
+    },
+
+    "UI001_WidgetNameContract": {
+      "enabled": true,
+      "severity": "error",
+      "fileTypes": [ "*.c", "*.layout", "*.conf" ],
+      "_why": "Verifies menu root FindAnyWidget literal names against bound .layout files and catches fatal Reforger layout keywords (OverlaySlot, SizeX/SizeY inside LayoutSlot, Visible, Text Horizontal/Vertical Align).",
+      "menuPresetConfigGlob": "*chimeraMenus.conf",
+      "rootReceivers": [ "m_wRoot" ],
+      "baseline": [],
+      "reportUnboundWidgets": false
+    },
+
+    "DOCS001_MojibakeSequence": {
+      "enabled": true,
+      "severity": "error",
+      "fileTypes": [ "*.md" ],
+      "_why": "Detects UTF-8 text accidentally decoded as cp1252 and re-encoded.",
+      "allowFiles": []
+    },
+
+    "DOCS002_TransliterationDamage": {
+      "enabled": true,
+      "severity": "error",
+      "fileTypes": [ "*.md" ],
+      "_why": "Detects doubled question marks left by lossy legacy-codepage transliteration.",
+      "allowFiles": []
+    },
+
+    "DOCS003_Utf8Bom": {
+      "enabled": true,
+      "severity": "error",
+      "fileTypes": [ "*.md" ],
+      "_why": "Markdown files must be UTF-8 without BOM so frontmatter and tooling parse reliably.",
+      "allowFiles": []
+    },
+
+    "ENF001_StackedAttributes": {
+      "enabled": true,
+      "severity": "error",
+      "fileTypes": [ "*.c" ],
+      "_why": "Stacking two attribute decorators (e.g. [Attribute(...)] followed by [RplProp(...)]) breaks the Enforce Script parser.",
+      "allowFiles": []
+    },
+
+    "ENF002_ArrayCompoundAssign": {
+      "enabled": true,
+      "severity": "error",
+      "fileTypes": [ "*.c" ],
+      "_why": "Enforce Script rejects compound assignment (+=, -=, *=, /=) on array element accessors like arr[i] += x.",
+      "allowFiles": []
+    },
+
+    "ENF003_NoTernary": {
+      "enabled": true,
+      "severity": "error",
+      "fileTypes": [ "*.c" ],
+      "_why": "Enforce Script has no ternary (?:) operator; using it fails compilation and desyncs the parser.",
+      "allowFiles": []
+    },
+
+    "ENF004_ScriptsLowercase": {
+      "enabled": true,
+      "severity": "error",
+      "_why": "The addon scripts directory must be lowercase 'scripts' for case-sensitive Linux dedicated servers."
+    }
+  }
+}
